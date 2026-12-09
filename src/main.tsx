@@ -9,6 +9,7 @@ import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import './styles.css';
 import './game.css';
+import './polish.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
