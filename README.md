@@ -34,6 +34,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the screen flow, the engine algorithm
   - Settings: sound, audio, timers, daily screen-time limit with a break screen, reset progress, change PIN.
   - Content & tuning: engine thresholds, custom logic puzzles and stories, aggregate puzzle stats, and a preview of any puzzle at any level.
 
+- **Offline play:** `public/sw.js` caches the app on the first visit. Puzzles are generated on the device, so the whole child area works without internet after that.
+- **Printables (parent dashboard → 🖨️ Printables):** a printable sheet of two mazes and six number and odd-one-out questions at any level, from the same seeded generators, with an upside-down answer key. "New sheet" makes a different one.
+
 ## Not done yet
 
 - **Backend:** data is saved in `localStorage` through a `StorageAdapter` (`src/core/db.ts`). `supabase/schema.sql` has the full schema with row-level security, but there is no Supabase adapter or auth wiring yet.

@@ -11,8 +11,9 @@ import { CATEGORY_META } from '../core/worlds';
 import { useBackHandler } from '../native';
 import { Avatar, Modal, Switch, toast, useDB } from '../ui/ui';
 import { AvatarPicker, ChildForm } from './Onboarding';
+import { PrintablesTab } from './Printables';
 
-type Tab = 'progress' | 'children' | 'settings' | 'content';
+type Tab = 'progress' | 'children' | 'settings' | 'content' | 'print';
 let lastTab: Tab = 'progress'; // remembered while the app is open (e.g. after a puzzle preview)
 
 export default function Parent({ onExit, onPreview }: { onExit: () => void; onPreview: (c: CategoryId, d: Difficulty) => void }) {
@@ -44,7 +45,7 @@ export default function Parent({ onExit, onPreview }: { onExit: () => void; onPr
           </div>
         )}
         <div className="tabs" role="tablist" style={{ marginLeft: 'auto' }}>
-          {([['progress', '📈 Progress'], ['children', '👧 Children'], ['settings', '⚙️ Settings'], ['content', '🧰 Content & tuning']] as [Tab, string][]).map(([k, l]) => (
+          {([['progress', '📈 Progress'], ['children', '👧 Children'], ['settings', '⚙️ Settings'], ['content', '🧰 Content & tuning'], ['print', '🖨️ Printables']] as [Tab, string][]).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -54,6 +55,7 @@ export default function Parent({ onExit, onPreview }: { onExit: () => void; onPr
       {tab === 'children' && <ChildrenTab db={db} />}
       {tab === 'settings' && child && <SettingsTab db={db} child={child} />}
       {tab === 'content' && <ContentTab db={db} onPreview={onPreview} />}
+      {tab === 'print' && child && <PrintablesTab child={child} />}
     </div>
   );
 }

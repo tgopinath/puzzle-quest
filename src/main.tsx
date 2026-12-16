@@ -14,6 +14,11 @@ import './polish.css';
 
 connectBaniantree();
 
+// Offline play (public/sw.js). Not inside the native shells, which bundle the files already.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
