@@ -68,7 +68,7 @@ export default function Play({ child, category, daily = false, preview, onExit }
   }, [elapsedSec]);
 
   const kind = puzzle.payload.kind;
-  const isChoice = kind === 'pattern' || kind === 'number' || kind === 'logic';
+  const isChoice = kind === 'pattern' || kind === 'number' || kind === 'logic' || kind === 'letters';
   useEffect(() => {
     if (settings.audioInstructions && !isChoice) speak(puzzle.instruction);
     return stopSpeaking;

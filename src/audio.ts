@@ -37,17 +37,20 @@ export const sfx = {
   coin: () => { tone(988, 0.07, 'square', 0, 0.07); tone(1319, 0.18, 'square', 0.07, 0.07); },
 };
 
-export function speak(text: string) {
+export function speak(text: string, lang = 'en-US') {
   if (!enabled) return;
   // Android's WebView has no speechSynthesis, so use the device's native text-to-speech there.
   if (isNative) {
-    void TextToSpeech.stop().catch(() => {}).then(() => TextToSpeech.speak({ text, lang: 'en-US', rate: 0.95, pitch: 1.15 })).catch(() => {});
+    void TextToSpeech.stop().catch(() => {}).then(() => TextToSpeech.speak({ text, lang, rate: 0.95, pitch: 1.15 })).catch(() => {});
     return;
   }
   if (!('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    const v = window.speechSynthesis.getVoices().find((x) => x.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
+    if (v && !lang.startsWith('en')) u.voice = v;
     u.rate = 0.95;
     u.pitch = 1.15;
     window.speechSynthesis.speak(u);

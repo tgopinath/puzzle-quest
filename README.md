@@ -24,6 +24,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the screen flow, the engine algorithm
   - Logic: odd one out, property questions and analogies.
   - Patterns: colours, shapes, animals and number rules.
   - Mazes: 3×3 → 9×9, with rocks, loops (so there's a shortest route) and stars to collect.
+- **Letter Land (ABC & reading):** a 9th world, open from the start. Level 1 find the letter, 2 first sound, 3 big and small letters, 4 missing letter, 5 read the word. Every word has a 🇪🇸 *En español* button that says it in Spanish.
+- **Story time (📖 on Home):** six short picture books read aloud page by page, in English or Spanish, with the other language shown underneath.
 - **Every puzzle has:** a hint (unlimited at easy levels, 3/2/1 at harder ones), restart, pause, audio instructions, a progress bar, an optional timer that never fails the child, a result screen, and an automatic next puzzle.
 - **Adaptive engine** (`src/core/adaptive.ts`): scores each attempt on mistakes, hints, retries and time. It moves up after 3 strong results and down after 2 struggles, keeping separate state per category. After a drop, the next puzzle is a "warm-up" with extra guidance.
 - **Rewards:** stars, coins, XP and player level, streaks, 14 achievements, unlockable avatars and costumes. Effort earns rewards too.

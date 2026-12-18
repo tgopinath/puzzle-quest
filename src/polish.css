@@ -273,3 +273,19 @@ h1, h2 { color: #1A2340; letter-spacing: 0.1px; }
   .world-hero, .seq-cell.hole .q, .logo-big, .world-me { animation: none !important; }
   .page, .play { animation: none; }
 }
+
+/* Letter Land: Spanish read-aloud button */
+.es-btn { margin: 10px auto 0; display: inline-flex; gap: 6px; align-items: center; }
+/* Story time */
+.story-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
+.story-cover { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 10px; border-radius: 18px; border: 2px solid #eee6ff; background: #fff; cursor: pointer; text-align: center; }
+.story-cover-emoji { font-size: 48px; line-height: 1.1; }
+.story-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.story-top .seg { display: inline-flex; gap: 4px; background: #f3efff; padding: 4px; border-radius: 14px; }
+.story-top .seg button { border: 0; background: transparent; padding: 6px 10px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+.story-top .seg button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.story-page { text-align: center; padding: 18px 6px 8px; animation: pop .25s ease; }
+.story-art { font-size: 84px; line-height: 1.1; }
+.story-text { font-size: 24px; font-weight: 800; margin: 14px 0 6px; }
+.story-other { font-size: 15px; }
+.story-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }

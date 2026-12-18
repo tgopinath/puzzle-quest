@@ -9,9 +9,10 @@ export type CategoryId =
   | 'memory'
   | 'logic'
   | 'pattern'
-  | 'maze';
+  | 'maze'
+  | 'letters';
 
-export const CATEGORY_IDS: CategoryId[] = ['jigsaw', 'shapes', 'number', 'arrange', 'memory', 'logic', 'pattern', 'maze'];
+export const CATEGORY_IDS: CategoryId[] = ['jigsaw', 'shapes', 'number', 'arrange', 'memory', 'logic', 'pattern', 'maze', 'letters'];
 
 export interface Parent {
   id: string;

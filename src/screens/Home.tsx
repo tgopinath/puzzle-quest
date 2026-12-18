@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { sfx } from '../audio';
+import { sfx, speak, stopSpeaking } from '../audio';
+import { STORIES, type Story, type StoryPage } from '../core/letters';
 import { ACHIEVEMENTS } from '../core/achievements';
 import { actions, attemptsFor, earnedFor } from '../core/db';
 import { hashSeed } from '../core/rng';
@@ -24,7 +25,7 @@ export function dailyCategory(child: Child): CategoryId {
 export default function Home({ child, onPlay, onParent }: HomeProps) {
   const db = useDB();
   const [world, setWorld] = useState<World | null>(null);
-  const [modal, setModal] = useState<'trophies' | 'shop' | 'me' | null>(null);
+  const [modal, setModal] = useState<'trophies' | 'shop' | 'me' | 'stories' | null>(null);
   const lp = levelProgress(child.xp);
   const attempts = attemptsFor(child.id, db);
   const solved = attempts.filter((a) => a.solved).length;
@@ -54,6 +55,7 @@ export default function Home({ child, onPlay, onParent }: HomeProps) {
           <span className="stat hide-sm" title="Puzzles solved">🧩 <b>{solved}</b></span>
         </div>
         <div className="row" style={{ gap: 8 }}>
+          <button className="icon-btn" onClick={() => { sfx.tap(); setModal('stories'); }} aria-label="Story time">📖</button>
           <button className="icon-btn" onClick={() => setModal('trophies')} aria-label="Trophies">🏆</button>
           <button className="icon-btn" onClick={() => setModal('shop')} aria-label="Costume shop">🎩</button>
           <button className="icon-btn" onClick={onParent} aria-label="Grown-ups area">🔒</button>
@@ -124,6 +126,7 @@ export default function Home({ child, onPlay, onParent }: HomeProps) {
       {world && <WorldSheet world={world} child={child} onClose={() => setWorld(null)} onPlay={() => { setWorld(null); onPlay(world.category); }} />}
       {modal === 'trophies' && <Trophies earned={earned} onClose={() => setModal(null)} />}
       {modal === 'shop' && <Shop child={child} onClose={() => setModal(null)} />}
+      {modal === 'stories' && <StoryCorner onClose={() => setModal(null)} />}
       {modal === 'me' && <MeSheet child={child} onClose={() => setModal(null)} />}
     </div>
   );
@@ -286,6 +289,57 @@ function MeSheet({ child, onClose }: { child: Child; onClose: () => void }) {
           </>
         )}
         <button className="btn ghost block" onClick={onClose}>Done</button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Story time: short picture books read aloud, in English or Spanish. */
+function StoryCorner({ onClose }: { onClose: () => void }) {
+  const [story, setStory] = useState<Story | null>(null);
+  const [page, setPage] = useState(0);
+  const [lang, setLang] = useState<'en' | 'es'>('en');
+  const read = (p: StoryPage, l = lang) => speak(l === 'es' ? p.es : p.en, l === 'es' ? 'es-ES' : 'en-US');
+  useEffect(() => { if (story) read(story.pages[page]); return stopSpeaking; }, [story, page, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!story) {
+    return (
+      <Modal label="Story time" onClose={onClose} wide>
+        <h3>📖 Story time</h3>
+        <p className="subtle">Pick a book. Each page is read aloud — in English or Spanish.</p>
+        <div className="story-grid">
+          {STORIES.map((s) => (
+            <button key={s.id} className="story-cover" onClick={() => { sfx.tap(); setPage(0); setStory(s); }}>
+              <span className="story-cover-emoji">{s.cover}</span>
+              <b>{s.title}</b>
+              <span className="subtle">{s.titleEs}</span>
+            </button>
+          ))}
+        </div>
+      </Modal>
+    );
+  }
+  const p = story.pages[page];
+  const last = page === story.pages.length - 1;
+  return (
+    <Modal label={story.title} onClose={() => { stopSpeaking(); setStory(null); }} wide>
+      <div className="story-top">
+        <button className="btn ghost sm" onClick={() => { stopSpeaking(); setStory(null); }}>← Books</button>
+        <div className="seg">
+          <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>🇬🇧 English</button>
+          <button className={lang === 'es' ? 'on' : ''} onClick={() => setLang('es')}>🇪🇸 Español</button>
+        </div>
+      </div>
+      <div className="story-page" key={story.id + page}>
+        <div className="story-art">{p.emoji}</div>
+        <p className="story-text">{lang === 'es' ? p.es : p.en}</p>
+        <p className="subtle story-other">{lang === 'es' ? p.en : p.es}</p>
+      </div>
+      <div className="story-nav">
+        <button className="btn ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>◀</button>
+        <button className="btn ghost" onClick={() => read(p)} aria-label="Read this page again">🔊</button>
+        <span className="subtle">{page + 1} / {story.pages.length}</span>
+        {last ? <button className="btn" onClick={() => { sfx.win(); setStory(null); }}>The end ⭐</button>
+          : <button className="btn" onClick={() => setPage(page + 1)}>▶</button>}
       </div>
     </Modal>
   );

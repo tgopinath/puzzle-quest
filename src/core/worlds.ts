@@ -9,6 +9,8 @@ export interface World {
   tagline: string;
   levels: number;
   unlockAfter: number; // levels needed in the previous world
+  /** open from the start, whatever the worlds before it */
+  free?: boolean;
 }
 
 export const WORLDS: World[] = [
@@ -20,6 +22,7 @@ export const WORLDS: World[] = [
   { id: 'logic', name: 'Logic Island', category: 'logic', emoji: '🏝️', color: '#20C997', tagline: 'Odd one out & riddles', levels: 10, unlockAfter: 3 },
   { id: 'pattern', name: 'Pattern Planet', category: 'pattern', emoji: '🌈', color: '#F06595', tagline: 'Patterns', levels: 10, unlockAfter: 3 },
   { id: 'castle', name: 'Master Puzzle Castle', category: 'maze', emoji: '🏰', color: '#FAB005', tagline: 'Mazes', levels: 10, unlockAfter: 3 },
+  { id: 'letters', name: 'Letter Land', category: 'letters', emoji: '🔤', color: '#FF6B9A', tagline: 'ABC & reading', levels: 10, unlockAfter: 0, free: true },
 ];
 
 export const CATEGORY_META: Record<CategoryId, { name: string; emoji: string; color: string }> = {
@@ -31,12 +34,13 @@ export const CATEGORY_META: Record<CategoryId, { name: string; emoji: string; co
   logic: { name: 'Logic', emoji: '💡', color: '#20C997' },
   pattern: { name: 'Patterns', emoji: '🌈', color: '#F06595' },
   maze: { name: 'Mazes', emoji: '🗺️', color: '#FAB005' },
+  letters: { name: 'Letters', emoji: '🔤', color: '#FF6B9A' },
 };
 
 export const worldFor = (c: CategoryId) => WORLDS.find((w) => w.category === c)!;
 
 export function isUnlocked(child: Child, idx: number): boolean {
-  if (idx === 0) return true;
+  if (idx === 0 || WORLDS[idx].free) return true;
   const prev = WORLDS[idx - 1];
   return (child.worldLevels[prev.id] ?? 0) >= WORLDS[idx].unlockAfter && isUnlocked(child, idx - 1);
 }

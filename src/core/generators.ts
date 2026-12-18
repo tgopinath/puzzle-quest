@@ -1,6 +1,7 @@
 import { LEVELS } from './difficulty';
 import { makeRng, type Rng } from './rng';
 import type { AgeGroup, CategoryId, Difficulty } from './types';
+import { genLettersRound } from './letters';
 
 /* ---------- Shared shapes & items ---------- */
 
@@ -31,7 +32,7 @@ export interface Item {
 
 export interface JigsawData { rows: number; cols: number; image: string; ghost: boolean; theme: string }
 export interface MemoryData { cards: { id: string; face: string }[]; peekMs: number; columns: number }
-export interface ChoiceRound { prompt: string; sequence?: (Item | null)[]; visual?: Item[]; options: Item[]; answer: string; explain?: string }
+export interface ChoiceRound { prompt: string; sequence?: (Item | null)[]; visual?: Item[]; options: Item[]; answer: string; explain?: string; /** Spanish name of the word, for the 🇪🇸 read-aloud */ es?: string }
 export interface ChoiceData { rounds: ChoiceRound[] }
 export interface ShapesData {
   pieces: { id: string; kind: ShapeKind; color: string; startRot: number }[];
@@ -52,6 +53,7 @@ export type PuzzleData =
   | { kind: 'pattern'; data: ChoiceData }
   | { kind: 'number'; data: ChoiceData }
   | { kind: 'logic'; data: ChoiceData }
+  | { kind: 'letters'; data: ChoiceData }
   | { kind: 'shapes'; data: ShapesData }
   | { kind: 'arrange'; data: ArrangeData }
   | { kind: 'maze'; data: MazeData };
@@ -517,6 +519,7 @@ const CHOICE_INSTRUCTIONS: Record<string, string> = {
   pattern: 'Look at the pattern and pick what fits!',
   number: 'Solve the number puzzles!',
   logic: 'Think carefully and pick the right one!',
+  letters: 'Letters and words! Listen and pick the right one.',
 };
 
 export function generatePuzzle(category: CategoryId, difficulty: Difficulty, seed: string, opts: GenOpts = {}): Puzzle {
@@ -535,6 +538,7 @@ export function generatePuzzle(category: CategoryId, difficulty: Difficulty, see
       const rounds = Array.from({ length: n }, () =>
         category === 'pattern' ? genPatternRound(difficulty, rng, support)
         : category === 'number' ? genNumberRound(difficulty, rng, opts.ageGroup ?? 'thinker')
+        : category === 'letters' ? genLettersRound(difficulty, rng)
         : genLogicRound(difficulty, rng, opts.custom));
       body = {
         instruction: CHOICE_INSTRUCTIONS[category],

@@ -4,7 +4,7 @@ import type { ChoiceData } from '../core/generators';
 import { ItemView } from '../ui/ui';
 import type { GameApi } from './shared';
 
-/** Multiple-choice rounds: used by Pattern, Number and Logic puzzles. */
+/** Multiple-choice rounds: used by Pattern, Number, Logic and Letters puzzles. */
 export default function Choice({ data, api, audio }: { data: ChoiceData; api: GameApi; audio: boolean }) {
   const [round, setRound] = useState(0);
   const [wrong, setWrong] = useState<Set<string>>(new Set());
@@ -74,6 +74,11 @@ export default function Choice({ data, api, audio }: { data: ChoiceData; api: Ga
           </button>
         ))}
       </div>
+      {r.es && (
+        <button className="btn ghost sm es-btn" onClick={() => speak(r.es!, 'es-ES')} aria-label={`Say it in Spanish: ${r.es}`}>
+          🇪🇸 En español: <b>{r.es}</b>
+        </button>
+      )}
       {right && r.explain && <p className="choice-explain">💡 {r.explain}</p>}
       {api.guidance === 'strong' && !right && wrong.size > 0 && <p className="choice-explain">Try another one — you can do it!</p>}
     </div>
