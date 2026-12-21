@@ -181,7 +181,7 @@ function AdventureMap({ child, onOpen }: { child: Child; onOpen: (w: World) => v
             aria-label={`${w.name}, ${open ? `${done} of ${w.levels} levels` : 'locked'}`}
           >
             <span className="world-ball">
-              <span className="world-emoji">{open ? w.emoji : '🔒'}</span>
+              {open ? <img className="world-photo" src={`/cards/${w.id}.webp`} alt="" aria-hidden loading="lazy" /> : <span className="world-emoji">🔒</span>}
               {current && <span className="world-me"><Avatar face={child.avatar} costume={child.costume} size={34} /></span>}
             </span>
             <span className="world-name">{w.name}</span>
@@ -200,7 +200,7 @@ function WorldSheet({ world, child, onClose, onPlay }: { world: World; child: Ch
   return (
     <Modal label={world.name} onClose={onClose}>
       <div className="col center-text" style={{ gap: 14 }}>
-        <div className="world-hero" style={{ background: world.color }}>{open ? world.emoji : '🔒'}</div>
+        <div className="world-hero" style={{ background: world.color }}>{open ? <img className="world-photo" src={`/cards/${world.id}.webp`} alt="" aria-hidden /> : '🔒'}</div>
         <h2>{world.name}</h2>
         <p className="muted">{world.tagline}</p>
         <div className="level-dots" aria-label={`${Math.min(done, world.levels)} of ${world.levels} levels done`}>
