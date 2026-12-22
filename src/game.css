@@ -293,7 +293,7 @@ input[type='range'] { accent-color: var(--purple); width: 100%; }
 .dot.next .dot-core { fill: #FAB005; }
 .dot.pulse .dot-core { animation: dot-pulse 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .dot.bad .dot-core { fill: #FA5252; }
-.dot-label { font-family: var(--font-display); font-weight: 700; fill: #343A40; pointer-events: none; user-select: none; }
+.dot-label { font-family: "BT Emoji", var(--font-display); font-weight: 700; fill: #343A40; pointer-events: none; user-select: none; }
 .dot.on .dot-label { fill: #5B4BDB; }
 .dots-fill { animation: fade 0.6s; }
 .dots-reveal { animation: bounce-in 0.6s; transform-box: fill-box; transform-origin: center; }
