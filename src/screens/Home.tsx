@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { sfx, speak, stopSpeaking } from '../audio';
 import { STORIES, type Story, type StoryPage } from '../core/letters';
 import { ACHIEVEMENTS } from '../core/achievements';
@@ -7,7 +7,8 @@ import { hashSeed } from '../core/rng';
 import { levelProgress } from '../core/rewards';
 import { dayKey } from '../core/rng';
 import type { CategoryId, Child } from '../core/types';
-import { CATEGORY_META, COSTUMES, isUnlocked, WORLDS, type World } from '../core/worlds';
+import { ACTIVITY_TOTAL, DIFFICULTIES, levelCount } from '../core/catalog';
+import { CATEGORY_META, categoriesOf, COSTUMES, isUnlocked, worldFor, WORLDS, type World } from '../core/worlds';
 import { Avatar, Modal, toast, useDB } from '../ui/ui';
 import { AvatarPicker } from './Onboarding';
 
@@ -18,8 +19,8 @@ export interface HomeProps {
 }
 
 export function dailyCategory(child: Child): CategoryId {
-  const unlocked = WORLDS.filter((_, i) => isUnlocked(child, i));
-  return unlocked[hashSeed(dayKey() + child.id) % unlocked.length].category;
+  const unlocked = WORLDS.filter((_, i) => isUnlocked(child, i)).flatMap(categoriesOf);
+  return unlocked[hashSeed(dayKey() + child.id) % unlocked.length];
 }
 
 export default function Home({ child, onPlay, onParent }: HomeProps) {
@@ -69,7 +70,7 @@ export default function Home({ child, onPlay, onParent }: HomeProps) {
               <span className="hero-emoji">{CATEGORY_META[continueCat].emoji}</span>
               <span className="col" style={{ gap: 2, alignItems: 'flex-start' }}>
                 <span className="hero-kicker">{last ? 'Continue playing' : 'Start here'}</span>
-                <b className="hero-title">{WORLDS.find((w) => w.category === continueCat)!.name}</b>
+                <b className="hero-title">{worldFor(continueCat).name}</b>
               </span>
               <span className="hero-go">▶</span>
             </button>
@@ -96,17 +97,18 @@ export default function Home({ child, onPlay, onParent }: HomeProps) {
           <div className="card">
             <h3 style={{ marginBottom: 12 }}>Pick a puzzle</h3>
             <div className="cat-grid">
-              {WORLDS.map((w, i) => {
+              {WORLDS.flatMap((w, i) => categoriesOf(w).map((c) => {
                 const open = isUnlocked(child, i);
-                const m = CATEGORY_META[w.category];
+                const m = CATEGORY_META[c];
                 return (
-                  <button key={w.id} className={`cat-btn${open ? '' : ' locked'}`} style={{ ['--c' as string]: m.color }} onClick={() => open ? onPlay(w.category) : toast(`Finish 3 levels in ${WORLDS[i - 1].name} to open this!`)} aria-label={`${m.name}${open ? '' : ', locked'}`}>
+                  <button key={c} className={`cat-btn${open ? '' : ' locked'}`} style={{ ['--c' as string]: m.color }} onClick={() => open ? onPlay(c) : toast(`Finish ${w.unlockAfter} levels in ${WORLDS[i - 1].name} to open this!`)} aria-label={`${m.name}${open ? '' : ', locked'}`}>
                     <span className="cat-emoji">{open ? m.emoji : '🔒'}</span>
                     <span>{m.name}</span>
                   </button>
                 );
-              })}
+              }))}
             </div>
+            <p className="subtle" style={{ marginTop: 10 }}>{ACTIVITY_TOTAL.toLocaleString('en-US')} puzzles and stories to explore</p>
           </div>
           <div className="card">
             <div className="row spread" style={{ marginBottom: 10 }}>
@@ -123,7 +125,7 @@ export default function Home({ child, onPlay, onParent }: HomeProps) {
         </aside>
       </div>
 
-      {world && <WorldSheet world={world} child={child} onClose={() => setWorld(null)} onPlay={() => { setWorld(null); onPlay(world.category); }} />}
+      {world && <WorldSheet world={world} child={child} onClose={() => setWorld(null)} onPlay={(c) => { setWorld(null); onPlay(c); }} />}
       {modal === 'trophies' && <Trophies earned={earned} onClose={() => setModal(null)} />}
       {modal === 'shop' && <Shop child={child} onClose={() => setModal(null)} />}
       {modal === 'stories' && <StoryCorner onClose={() => setModal(null)} />}
@@ -193,8 +195,10 @@ function AdventureMap({ child, onOpen }: { child: Child; onOpen: (w: World) => v
   );
 }
 
-function WorldSheet({ world, child, onClose, onPlay }: { world: World; child: Child; onClose: () => void; onPlay: () => void }) {
+function WorldSheet({ world, child, onClose, onPlay }: { world: World; child: Child; onClose: () => void; onPlay: (c: CategoryId) => void }) {
   const idx = WORLDS.indexOf(world);
+  const cats = categoriesOf(world);
+  const puzzles = useMemo(() => cats.reduce((s, c) => s + DIFFICULTIES.reduce((t, d) => t + levelCount(c, d), 0), 0), [world]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = isUnlocked(child, idx);
   const done = child.worldLevels[world.id] ?? 0;
   return (
@@ -209,7 +213,18 @@ function WorldSheet({ world, child, onClose, onPlay }: { world: World; child: Ch
           ))}
         </div>
         {open ? (
-          <button className="btn green lg block" onClick={onPlay} autoFocus>{done >= world.levels ? 'Play bonus puzzle ▶' : `Play level ${done + 1} ▶`}</button>
+          <>
+            <button className="btn green lg block" onClick={() => onPlay(world.category)} autoFocus>{CATEGORY_META[world.category].emoji} {done >= world.levels ? 'Play bonus puzzle ▶' : `Play level ${done + 1} ▶`}</button>
+            {cats.length > 1 && (
+              <div className="world-acts">
+                <span className="subtle">More to play here:</span>
+                {cats.slice(1).map((c) => (
+                  <button key={c} className="btn ghost block" onClick={() => onPlay(c)} style={{ ['--c' as string]: CATEGORY_META[c].color }}>{CATEGORY_META[c].emoji} {CATEGORY_META[c].name} ▶</button>
+                ))}
+              </div>
+            )}
+            <p className="subtle">{puzzles.toLocaleString('en-US')} puzzles in this world</p>
+          </>
         ) : (
           <p className="chip yellow" style={{ whiteSpace: 'normal' }}>Finish {world.unlockAfter} levels in {WORLDS[idx - 1].name} to open this world!</p>
         )}

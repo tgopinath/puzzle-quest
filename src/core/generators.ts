@@ -2,6 +2,9 @@ import { LEVELS } from './difficulty';
 import { makeRng, type Rng } from './rng';
 import type { AgeGroup, CategoryId, Difficulty } from './types';
 import { genLettersRound } from './letters';
+import { genDots, genSpot, genSudoku, type DotsData, type SpotData, type SudokuData } from './activities';
+
+export type { DotsData, SpotData, SudokuData } from './activities';
 
 /* ---------- Shared shapes & items ---------- */
 
@@ -56,7 +59,10 @@ export type PuzzleData =
   | { kind: 'letters'; data: ChoiceData }
   | { kind: 'shapes'; data: ShapesData }
   | { kind: 'arrange'; data: ArrangeData }
-  | { kind: 'maze'; data: MazeData };
+  | { kind: 'maze'; data: MazeData }
+  | { kind: 'spot'; data: SpotData }
+  | { kind: 'sudoku'; data: SudokuData }
+  | { kind: 'dots'; data: DotsData };
 
 export interface Puzzle {
   id: string;
@@ -83,7 +89,7 @@ const ROUNDS: Record<Difficulty, number> = { 1: 3, 2: 3, 3: 4, 4: 5, 5: 5 };
 
 /* ---------- Jigsaw ---------- */
 
-const SCENES = ['meadow', 'ocean', 'space', 'castle', 'jungle'] as const;
+const SCENES = ['meadow', 'ocean', 'space', 'castle', 'jungle', 'snow', 'desert', 'reef'] as const;
 
 function sceneSvg(theme: (typeof SCENES)[number], rng: Rng): string {
   const W = 600, H = 600;
@@ -91,6 +97,7 @@ function sceneSvg(theme: (typeof SCENES)[number], rng: Rng): string {
   const sky: Record<string, [string, string]> = {
     meadow: ['#8FD3FF', '#E7F7FF'], ocean: ['#5EC8F2', '#BDEBFF'], space: ['#1B1450', '#4B2C8F'],
     castle: ['#FFB4A2', '#FFE5D9'], jungle: ['#A8E6CF', '#E6FFF2'],
+    snow: ['#A5D8FF', '#E7F5FF'], desert: ['#FFC078', '#FFF4E6'], reef: ['#1C7ED6', '#74C0FC'],
   };
   const [s1, s2] = sky[theme];
   parts.push(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset="1" stop-color="${s2}"/></linearGradient></defs>`);
@@ -114,6 +121,18 @@ function sceneSvg(theme: (typeof SCENES)[number], rng: Rng): string {
     parts.push(`<rect x="200" y="200" width="200" height="230" fill="#C9B6E4"/><rect x="170" y="150" width="60" height="280" fill="#B39DDB"/><rect x="370" y="150" width="60" height="280" fill="#B39DDB"/>`);
     parts.push(`<polygon points="170,150 200,80 230,150" fill="#F06292"/><polygon points="370,150 400,80 430,150" fill="#F06292"/><rect x="270" y="330" width="60" height="100" rx="30" fill="#6D4C41"/>`);
     parts.push(emoji('🐉', 500, 250, 100), emoji('👑', 300, 250, 60), emoji('🌳', 70, 400, 90), emoji('🦄', 480, 500, 80), emoji('🌸', 120, 540, 44));
+  } else if (theme === 'snow') {
+    parts.push(`<circle cx="110" cy="100" r="50" fill="#FFF9DB"/>`);
+    parts.push(`<path d="M0 360 Q150 300 300 360 T600 350 V600 H0Z" fill="#F8F9FA"/><path d="M0 470 Q200 430 400 470 T600 460 V600 H0Z" fill="#E9ECEF"/>`);
+    parts.push(emoji('⛄', 300, 400, 130), emoji('🌲', 90, 330, 130), emoji('🌲', 510, 320, 120), emoji('🐧', 470, 500, 80), emoji('🦌', 140, 500, 90), emoji('❄️', 420, 120, 60), emoji('🛷', 300, 545, 60));
+  } else if (theme === 'desert') {
+    parts.push(`<circle cx="470" cy="110" r="65" fill="#FFD43B"/>`);
+    parts.push(`<path d="M0 400 Q150 330 300 400 T600 380 V600 H0Z" fill="#F4C27A"/><path d="M0 490 Q200 440 400 490 T600 480 V600 H0Z" fill="#E8A54B"/>`);
+    parts.push(emoji('🐪', 330, 380, 130), emoji('🌵', 100, 370, 120), emoji('🌵', 520, 470, 90), emoji('🦎', 180, 530, 60), emoji('🏜️', 140, 200, 70), emoji('☁️', 290, 120, 70));
+  } else if (theme === 'reef') {
+    for (let i = 0; i < 14; i++) parts.push(`<circle cx="${rng.int(20, W - 20)}" cy="${rng.int(20, 380)}" r="${rng.int(4, 10)}" fill="none" stroke="#D0EBFF" stroke-width="2" opacity="0.7"/>`);
+    parts.push(`<path d="M0 500 Q150 460 300 500 T600 490 V600 H0Z" fill="#FFE8CC"/>`);
+    parts.push(emoji('🐢', 330, 230, 120), emoji('🐠', 130, 160, 70), emoji('🐡', 480, 360, 80), emoji('🪸', 110, 480, 110), emoji('🪸', 500, 500, 90), emoji('🐙', 300, 460, 80), emoji('🐚', 210, 560, 44));
   } else if (theme === 'jungle') {
     parts.push(`<circle cx="480" cy="100" r="60" fill="#FFD166"/>`);
     parts.push(`<path d="M0 440 Q150 400 300 440 T600 430 V600 H0Z" fill="#2E8B57"/>`);
@@ -410,6 +429,19 @@ const SEQUENCES: { title: string; steps: [string, string][] }[] = [
   { title: 'Moon phases', steps: [['🌑', 'New moon'], ['🌒', 'Crescent'], ['🌓', 'Half moon'], ['🌔', 'Almost full'], ['🌕', 'Full moon']] },
   { title: 'Dice count', steps: [['⚀', 'One'], ['⚁', 'Two'], ['⚂', 'Three'], ['⚃', 'Four'], ['⚄', 'Five'], ['⚅', 'Six']] },
   { title: 'Rain and rainbow', steps: [['☁️', 'Clouds come'], ['🌧️', 'It rains'], ['🌦️', 'The sun peeks out'], ['🌈', 'A rainbow!']] },
+  { title: 'Little caterpillar', steps: [['🥚', 'An egg on a leaf'], ['🐛', 'A caterpillar hatches'], ['🍃', 'It munches leaves'], ['🦋', 'A butterfly!']] },
+  { title: 'Bath time', steps: [['🛁', 'Fill the bath'], ['🧼', 'Soap and scrub'], ['🚿', 'Rinse off'], ['😊', 'All clean!']] },
+  { title: 'Bake a cake', steps: [['🥚', 'Crack the eggs'], ['🥣', 'Mix it up'], ['🔥', 'Bake it'], ['🎂', 'Add candles'], ['🥳', 'Party time!']] },
+  { title: 'The apple tree', steps: [['🌱', 'A little sapling'], ['🌳', 'A big tree'], ['🌸', 'Blossoms open'], ['🍏', 'Small green apples'], ['🍎', 'Ripe red apples']] },
+  { title: 'The four seasons', steps: [['🌸', 'Spring'], ['☀️', 'Summer'], ['🍂', 'Autumn'], ['❄️', 'Winter']] },
+  { title: 'Sandcastle day', steps: [['🏖️', 'Go to the beach'], ['🪣', 'Fill the bucket'], ['🏰', 'Build a castle'], ['🌊', 'Waves wash it away']] },
+  { title: 'Bedtime', steps: [['🛁', 'Take a bath'], ['🪥', 'Brush teeth'], ['📖', 'Read a story'], ['💡', 'Lights off'], ['😴', 'Sleep tight']] },
+  { title: 'Make a sandwich', steps: [['🍞', 'Take some bread'], ['🧈', 'Spread butter'], ['🧀', 'Add cheese'], ['🥬', 'Add lettuce'], ['🥪', 'Time to eat!']] },
+  { title: 'Wash the dog', steps: [['🐶', 'A muddy dog'], ['🛁', 'Into the tub'], ['🧼', 'Lots of bubbles'], ['💦', 'Rinse and shake'], ['✨', 'Clean and happy']] },
+  { title: 'Trip to the Moon', steps: [['👩‍🚀', 'Put on a space suit'], ['🚀', 'Climb into the rocket'], ['🔥', 'Blast off!'], ['🌍', 'Wave bye to Earth'], ['🌕', 'Land on the Moon'], ['🚩', 'Plant a flag']] },
+  { title: 'Grow a carrot', steps: [['🧤', 'Put on gloves'], ['🕳️', 'Dig a little hole'], ['🌰', 'Drop in a seed'], ['💧', 'Water it'], ['🌱', 'It sprouts'], ['🥕', 'Pull up a carrot']] },
+  { title: 'Small to big fruit', steps: [['🫐', 'Blueberry'], ['🍒', 'Cherry'], ['🍓', 'Strawberry'], ['🍎', 'Apple'], ['🍍', 'Pineapple'], ['🍉', 'Watermelon']] },
+  { title: 'Fly a kite', steps: [['🪁', 'Get your kite'], ['🌬️', 'Wait for the wind'], ['🏃', 'Run fast'], ['☁️', 'It flies up high!']] },
 ];
 
 function genArrange(d: Difficulty, rng: Rng, custom?: CustomContent): ReturnType<typeof genJigsaw> {
@@ -533,6 +565,9 @@ export function generatePuzzle(category: CategoryId, difficulty: Difficulty, see
     case 'shapes': body = genShapes(difficulty, rng, support); break;
     case 'arrange': body = genArrange(difficulty, rng, opts.custom); break;
     case 'maze': body = genMaze(difficulty, rng, support); break;
+    case 'spot': body = genSpot(difficulty, rng, support); break;
+    case 'sudoku': body = genSudoku(difficulty, rng, support); break;
+    case 'dots': body = genDots(difficulty, rng, support); break;
     default: {
       const n = support ? Math.max(2, ROUNDS[difficulty] - 1) : ROUNDS[difficulty];
       const rounds = Array.from({ length: n }, () =>

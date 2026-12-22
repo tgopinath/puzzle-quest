@@ -9,6 +9,8 @@ src/core/        Pure TypeScript. No React, no DOM. Shared by web and a future E
   difficulty.ts    The 5 difficulty levels and per-category parameters
   adaptive.ts      Adaptive Difficulty Engine (per-category, independent)
   generators.ts    Procedural puzzle generators: (category, difficulty, seed) -> puzzle
+  activities.ts    Spot the difference, mini sudoku and connect-the-dots generators
+  catalog.ts       Fixed, numbered levels per type and difficulty (seeded, de-duplicated)
   rewards.ts       Stars, coins, XP, player level, streaks
   achievements.ts  Achievement definitions + evaluation
   worlds.ts        The 8 worlds, their category, unlock rules

@@ -2,15 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setSoundEnabled, sfx, speak, stopSpeaking } from '../audio';
 import { actions, progressFor, settingsFor, store, type AttemptOutcome } from '../core/db';
 import { LEVELS } from '../core/difficulty';
-import { generatePuzzle, type Puzzle } from '../core/generators';
+import { puzzleForLevel } from '../core/catalog';
+import { dayKey, hashSeed } from '../core/rng';
 import type { CategoryId, Child, Difficulty } from '../core/types';
 import { CATEGORY_META, worldFor } from '../core/worlds';
 import Arrange from '../game/Arrange';
 import Choice from '../game/Choice';
+import Dots from '../game/Dots';
 import Jigsaw from '../game/Jigsaw';
 import Maze from '../game/Maze';
 import Memory from '../game/Memory';
 import Shapes from '../game/Shapes';
+import Spot from '../game/Spot';
+import Sudoku from '../game/Sudoku';
 import type { GameApi } from '../game/shared';
 import { useBackHandler } from '../native';
 import { Confetti, Modal, Stars } from '../ui/ui';
@@ -23,18 +27,27 @@ export interface PlayProps {
   onExit: () => void;
 }
 
-function makePuzzle(child: Child, category: CategoryId, daily: boolean, preview?: { difficulty: Difficulty }): Puzzle {
+/**
+ * Every puzzle is a numbered level from the fixed library (see core/catalog). A child walks through
+ * the levels of each type and difficulty in order: the next level is the number they have solved there.
+ * `skipped` moves past levels the child chose to skip in this session.
+ */
+function makePuzzle(child: Child, category: CategoryId, daily: boolean, preview?: { difficulty: Difficulty }, skipped = 0) {
   const db = store.get();
   const prog = progressFor(child, category, db);
   const d = preview?.difficulty ?? prog.difficulty;
-  const seed = daily ? `daily:${new Date().toDateString()}:${child.id}` : `${child.id}:${category}:${prog.attempts}:${Date.now() % 1e6}`;
-  return generatePuzzle(category, d, seed, { support: !daily && !preview && prog.supportNext, ageGroup: child.ageGroup, custom: db.custom });
+  const solvedHere = db.attempts.filter((a) => a.childId === child.id && a.category === category && a.difficulty === d && a.solved && !a.daily).length;
+  const index = daily ? hashSeed(`daily:${dayKey()}:${child.id}`)
+    : preview ? Math.floor(Math.random() * 1e6)
+    : solvedHere + skipped;
+  return puzzleForLevel(category, d, index, { support: !daily && !preview && prog.supportNext, ageGroup: child.ageGroup, custom: db.custom });
 }
 
 export default function Play({ child, category, daily = false, preview, onExit }: PlayProps) {
   const settings = settingsFor(child.id);
   const [puzzle, setPuzzle] = useState(() => makePuzzle(child, category, daily, preview));
   const [runKey, setRunKey] = useState(0);
+  const skipped = useRef(0);
   const [mistakes, setMistakes] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [hintTick, setHintTick] = useState(0);
@@ -96,7 +109,7 @@ export default function Play({ child, category, daily = false, preview, onExit }
 
   const nextPuzzle = () => {
     const fresh = store.get().children.find((c) => c.id === child.id) ?? child;
-    const p = makePuzzle(fresh, category, false, preview);
+    const p = makePuzzle(fresh, category, false, preview, skipped.current);
     setPuzzle(p);
     setTimerOn(settings.timers && LEVELS[p.difficulty].timerAllowed);
     setRetries(0); setOutcome(null); setPaused(false); resetRun(); setRunKey((k) => k + 1);
@@ -107,6 +120,7 @@ export default function Play({ child, category, daily = false, preview, onExit }
   const skip = () => {
     // Giving up counts as "could not complete" so the engine can offer an easier puzzle.
     if (!preview && elapsedSec() > 8) finish(false);
+    skipped.current += 1;
     setPaused(false);
     if (daily) onExit(); else nextPuzzle();
   };
@@ -150,6 +164,9 @@ export default function Play({ child, category, daily = false, preview, onExit }
       case 'shapes': return <Shapes key={runKey} data={p.data} api={api} />;
       case 'arrange': return <Arrange key={runKey} data={p.data} api={api} />;
       case 'maze': return <Maze key={runKey} data={p.data} api={api} />;
+      case 'spot': return <Spot key={runKey} data={p.data} api={api} />;
+      case 'sudoku': return <Sudoku key={runKey} data={p.data} api={api} />;
+      case 'dots': return <Dots key={runKey} data={p.data} api={api} />;
       default: return <Choice key={runKey} data={p.data} api={api} audio={settings.audioInstructions} />;
     }
   })();
@@ -161,7 +178,7 @@ export default function Play({ child, category, daily = false, preview, onExit }
         <div className="play-title grow">
           <div className="row" style={{ gap: 8 }}>
             <span className="play-cat">{meta.emoji} {daily ? 'Daily Challenge' : world.name}</span>
-            <span className="chip purple">{LEVELS[puzzle.difficulty].name}</span>
+            <span className="chip purple" title={`Level ${puzzle.level} of ${puzzle.levels}`}>{LEVELS[puzzle.difficulty].name} · {puzzle.level}</span>
             {puzzle.support && <span className="chip green">Warm-up</span>}
           </div>
           <div className="bar sky" aria-label={`Progress ${Math.round(pct * 100)}%`}><i style={{ width: `${pct * 100}%` }} /></div>

@@ -34,7 +34,7 @@ create table child_settings (
 );
 
 create table puzzle_categories (
-  category_id   text primary key,           -- jigsaw, shapes, number, arrange, memory, logic, pattern, maze
+  category_id   text primary key,           -- jigsaw, shapes, number, arrange, memory, logic, pattern, maze, letters, spot, sudoku, dots
   category_name text not null,
   description   text
 );
@@ -145,4 +145,8 @@ insert into puzzle_categories values
   ('memory','Memory','Find matching pairs'),
   ('logic','Logic','Odd one out and analogies'),
   ('pattern','Patterns','Complete the sequence'),
-  ('maze','Mazes','Find the way to the treasure');
+  ('maze','Mazes','Find the way to the treasure'),
+  ('letters','Letters','ABC and early reading'),
+  ('spot','Spot it','Spot the difference between two pictures'),
+  ('sudoku','Sudoku','Mini picture sudoku, 4x4 and 6x6'),
+  ('dots','Dot to dot','Connect the dots in order to draw a picture');
